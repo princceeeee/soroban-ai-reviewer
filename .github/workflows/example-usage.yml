@@ -1,0 +1,32 @@
+# Example: how a Soroban contract repo would use this action on its own PRs.
+# Copy this file into your contract repo as .github/workflows/soroban-review.yml
+# (it is not run in THIS repo, since this repo has no Soroban contracts of its own).
+#
+# Requirements in the consumer repo:
+#   - pull-requests: write permission (below) so the action can post review comments
+#   - an ANTHROPIC_API_KEY or OPENAI_API_KEY repo/organization secret
+#   - a .soroban-review.yml at the repo root (optional -- sensible defaults apply)
+
+name: Soroban AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Soroban AI Reviewer
+        uses: coolhillblack/soroban-ai-reviewer@v1
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Or, to use OpenAI instead (and set provider: openai in .soroban-review.yml):
+          # openai_api_key: ${{ secrets.OPENAI_API_KEY }}

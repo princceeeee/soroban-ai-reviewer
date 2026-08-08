@@ -1,0 +1,55 @@
+# Configuration for soroban-ai-reviewer.
+# Place this file at the root of your repository. All keys are optional --
+# anything you omit falls back to the default shown below.
+
+# Which LLM backend to use: "anthropic" or "openai".
+# The corresponding API key must be supplied to the action via
+# `anthropic_api_key` or `openai_api_key` (see .github/workflows/example-usage.yml).
+provider: anthropic
+
+# Optional: override the default model for the chosen provider.
+# Anthropic default: claude-sonnet-4-6
+# OpenAI default:    gpt-4o
+# model: claude-sonnet-4-6
+
+# Minimum severity that gets posted as an inline PR comment.
+# One of: info, low, medium, high, critical
+min_severity: low
+
+# Minimum severity that causes the action to fail the check (and submit the
+# review as REQUEST_CHANGES instead of COMMENT). Set to "critical" if you only
+# want to hard-block on the most serious issues.
+fail_on_severity: high
+
+# Glob patterns (relative to repo root) that are never sent for review, even
+# if they match Soroban contract heuristics. Useful for test fixtures,
+# generated bindings, or vendored code.
+ignore:
+  - '**/tests/**'
+  - '**/*_test.rs'
+  - '**/target/**'
+  - '**/examples/**'
+
+# If non-empty, ONLY files matching one of these globs (in addition to still
+# needing to look like Soroban contract code) are considered. Leave empty to
+# review every matching file in the repo.
+include: []
+
+# Safety/cost guard: max number of matched files reviewed per PR run.
+max_files: 25
+
+# Safety/cost guard: max characters of a single file's content sent to the
+# LLM. Larger files are truncated around the changed hunks (with padding)
+# rather than dropped entirely.
+max_chars_per_file: 20000
+
+# Which checklist categories to run. Remove any you want to disable.
+categories:
+  - reentrancy
+  - missing-auth
+  - unchecked-arithmetic
+  - storage-inefficiency
+  - panic-condition
+
+# Post one summary comment on the PR in addition to inline comments.
+post_summary_comment: true

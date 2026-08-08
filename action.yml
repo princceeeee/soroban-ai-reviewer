@@ -1,0 +1,43 @@
+name: 'Soroban AI Reviewer'
+description: >
+  AI-powered security reviewer for Stellar Soroban smart contract pull requests.
+  Detects reentrancy, missing authorization, unchecked arithmetic, storage
+  inefficiencies, and panic conditions, and posts findings as inline PR review
+  comments.
+author: 'coolhillblack'
+branding:
+  icon: 'shield'
+  color: 'purple'
+
+inputs:
+  github_token:
+    description: 'Token used to read the PR diff and post review comments. Usually secrets.GITHUB_TOKEN.'
+    required: true
+  provider:
+    description: 'Override the LLM provider from .soroban-review.yml: "anthropic" or "openai".'
+    required: false
+  anthropic_api_key:
+    description: 'Anthropic API key. Required if provider (config or override) is "anthropic".'
+    required: false
+  openai_api_key:
+    description: 'OpenAI API key. Required if provider (config or override) is "openai".'
+    required: false
+  model:
+    description: 'Override the model name from .soroban-review.yml.'
+    required: false
+  config_path:
+    description: 'Path to the review config file.'
+    required: false
+    default: '.soroban-review.yml'
+
+outputs:
+  findings_count:
+    description: 'Total number of findings across all reviewed files.'
+  review_event:
+    description: 'The GitHub review event that was submitted: COMMENT or REQUEST_CHANGES.'
+  review_url:
+    description: 'URL of the posted GitHub review, if one was created.'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
