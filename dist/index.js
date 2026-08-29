@@ -35078,6 +35078,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createAnthropicProvider = createAnthropicProvider;
 const prompt_1 = __nccwpck_require__(2125);
 const parseFindings_1 = __nccwpck_require__(3218);
+const retry_1 = __nccwpck_require__(5709);
 const DEFAULT_MODEL = 'claude-sonnet-4-6';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 function createAnthropicProvider(opts) {
@@ -35087,7 +35088,7 @@ function createAnthropicProvider(opts) {
         name: 'anthropic',
         async review({ path, diffText, fullContent, checklist }) {
             const userPrompt = (0, prompt_1.buildUserPrompt)({ path, diffText, fullContent, checklist });
-            const res = await fetch(API_URL, {
+            const res = await (0, retry_1.fetchWithRetry)(API_URL, {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',
@@ -35100,7 +35101,7 @@ function createAnthropicProvider(opts) {
                     system: prompt_1.SYSTEM_PROMPT,
                     messages: [{ role: 'user', content: userPrompt }],
                 }),
-            });
+            }, opts);
             if (!res.ok) {
                 const body = await res.text().catch(() => '<unreadable body>');
                 throw new Error(`Anthropic API error ${res.status} for ${path}: ${body.slice(0, 500)}`);
@@ -35133,6 +35134,7 @@ Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.createOpenAiProvider = createOpenAiProvider;
 const prompt_1 = __nccwpck_require__(2125);
 const parseFindings_1 = __nccwpck_require__(3218);
+const retry_1 = __nccwpck_require__(5709);
 const DEFAULT_MODEL = 'gpt-4o';
 const API_URL = 'https://api.openai.com/v1/chat/completions';
 function createOpenAiProvider(opts) {
@@ -35142,7 +35144,7 @@ function createOpenAiProvider(opts) {
         name: 'openai',
         async review({ path, diffText, fullContent, checklist }) {
             const userPrompt = (0, prompt_1.buildUserPrompt)({ path, diffText, fullContent, checklist });
-            const res = await fetch(API_URL, {
+            const res = await (0, retry_1.fetchWithRetry)(API_URL, {
                 method: 'POST',
                 headers: {
                     'content-type': 'application/json',
@@ -35157,7 +35159,7 @@ function createOpenAiProvider(opts) {
                         { role: 'user', content: userPrompt },
                     ],
                 }),
-            });
+            }, opts);
             if (!res.ok) {
                 const body = await res.text().catch(() => '<unreadable body>');
                 throw new Error(`OpenAI API error ${res.status} for ${path}: ${body.slice(0, 500)}`);
@@ -35407,6 +35409,35 @@ function createProvider(config, secrets, log) {
         return (0, openaiProvider_1.createOpenAiProvider)({ apiKey: secrets.openaiApiKey, model: config.model, log });
     }
     throw new Error(`Unknown provider "${config.provider}" in .soroban-review.yml`);
+}
+
+
+/***/ }),
+
+/***/ 5709:
+/***/ ((__unused_webpack_module, exports) => {
+
+"use strict";
+
+Object.defineProperty(exports, "__esModule", ({ value: true }));
+exports.fetchWithRetry = fetchWithRetry;
+const DEFAULT_MAX_RETRIES = 3;
+const DEFAULT_BASE_DELAY_MS = 500;
+function isTransientStatus(status) {
+    return status === 429 || status >= 500;
+}
+async function fetchWithRetry(input, init, options = {}) {
+    const maxRetries = Math.max(0, options.maxRetries ?? DEFAULT_MAX_RETRIES);
+    const baseDelayMs = Math.max(0, options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS);
+    for (let attempt = 0;; attempt += 1) {
+        const response = await fetch(input, init);
+        if (!isTransientStatus(response.status) || attempt >= maxRetries) {
+            return response;
+        }
+        const jitter = 0.5 + Math.random();
+        const delayMs = baseDelayMs * 2 ** attempt * jitter;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
 }
 
 
